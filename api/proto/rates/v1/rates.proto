@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+package rates.v1;
+
+option go_package = "github.com/vladislaveiknt/ratesd/pkg/gen/rates/v1;ratesv1";
+
+service RatesService {
+  // GetRates fetches current USDT exchange rates from Grinex,
+  // calculates ask/bid prices using the specified method, and persists the result.
+  rpc GetRates(GetRatesRequest) returns (GetRatesResponse);
+
+  // Health reports service health status.
+  rpc Health(HealthRequest) returns (HealthResponse);
+}
+
+enum PriceMethod {
+  PRICE_METHOD_UNSPECIFIED = 0;
+  PRICE_METHOD_TOP_N       = 1;
+  PRICE_METHOD_AVG_NM      = 2;
+}
+
+message GetRatesRequest {
+  // Calculation method. If UNSPECIFIED, server uses its configured default.
+  PriceMethod method = 1;
+
+  // Position index for TOP_N, or range start for AVG_NM (0-based).
+  uint32 n = 2;
+
+  // Range end (inclusive) for AVG_NM. Ignored for TOP_N.
+  uint32 m = 3;
+}
+
+message GetRatesResponse {
+  string ask_price = 1;
+  string bid_price = 2;
+  int64  timestamp = 3;
+  string method    = 4;
+}
+
+message HealthRequest {}
+
+message HealthResponse {
+  Status status  = 1;
+  string version = 2;
+
+  enum Status {
+    UNKNOWN     = 0;
+    SERVING     = 1;
+    NOT_SERVING = 2;
+  }
+}
