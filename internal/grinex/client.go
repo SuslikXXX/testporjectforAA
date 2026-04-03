@@ -45,7 +45,11 @@ func NewClient(baseURL string, timeout time.Duration, logger *zap.Logger, opts .
 			SetRetryCount(2).
 			SetRetryWaitTime(1 * time.Second).
 			AddRetryCondition(func(resp *resty.Response, err error) bool {
-				return err != nil || resp.StatusCode() >= 500
+				if err != nil {
+					return true
+				}
+				code := resp.StatusCode()
+				return code >= 500 || code == 429
 			}),
 		logger: logger,
 	}
@@ -81,6 +85,10 @@ func (c *Client) FetchOrderBook(ctx context.Context) (*domain.OrderBook, error) 
 			zap.String("body", resp.String()),
 		)
 		return nil, fmt.Errorf("grinex returned status %d", resp.StatusCode())
+	}
+
+	if result.Timestamp == 0 && len(result.Asks) == 0 && len(result.Bids) == 0 {
+		return nil, fmt.Errorf("grinex response could not be parsed (possible malformed JSON)")
 	}
 
 	if len(result.Asks) == 0 || len(result.Bids) == 0 {

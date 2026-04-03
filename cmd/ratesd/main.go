@@ -26,9 +26,6 @@ import (
 	"github.com/vladislaveiknt/ratesd/internal/telemetry"
 )
 
-// migrationsDir is the default path to SQL migration files.
-const migrationsDir = "migrations"
-
 // version is set at build time via ldflags.
 var version = "dev"
 
@@ -55,7 +52,7 @@ func run() error {
 	defer cancel()
 
 	// Initialize OpenTelemetry tracer.
-	shutdownTracer, err := telemetry.InitTracer(ctx, "ratesd", cfg.Version, cfg.OTLPEndpoint)
+	shutdownTracer, err := telemetry.InitTracer(ctx, "ratesd", cfg.Version, cfg.OTLPEndpoint, cfg.OTLPInsecure)
 	if err != nil {
 		logger.Warn("failed to init tracer, continuing without tracing", zap.Error(err))
 	} else {
@@ -79,7 +76,7 @@ func run() error {
 	if err := goose.SetDialect("postgres"); err != nil {
 		return fmt.Errorf("set goose dialect: %w", err)
 	}
-	if err := goose.Up(stdDB, migrationsDir); err != nil {
+	if err := goose.Up(stdDB, cfg.MigrationsDir); err != nil {
 		return fmt.Errorf("run migrations: %w", err)
 	}
 	logger.Info("migrations applied")
@@ -147,7 +144,21 @@ func run() error {
 	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer shutdownCancel()
 
-	grpcSrv.GracefulStop()
+	// GracefulStop with timeout: if in-flight requests don't finish in time, force stop.
+	grpcDone := make(chan struct{})
+	go func() {
+		grpcSrv.GracefulStop()
+		close(grpcDone)
+	}()
+
+	select {
+	case <-grpcDone:
+		logger.Info("gRPC server stopped gracefully")
+	case <-shutdownCtx.Done():
+		logger.Warn("gRPC graceful stop timed out, forcing stop")
+		grpcSrv.Stop()
+	}
+
 	if err := metricsSrv.Shutdown(shutdownCtx); err != nil {
 		logger.Error("metrics server shutdown error", zap.Error(err))
 	}

@@ -13,11 +13,14 @@ import (
 
 // InitTracer sets up the OpenTelemetry tracer provider with an OTLP gRPC exporter.
 // Returns a shutdown function that must be called on application exit.
-func InitTracer(ctx context.Context, serviceName, version, endpoint string) (func(context.Context) error, error) {
-	exporter, err := otlptracegrpc.New(ctx,
+func InitTracer(ctx context.Context, serviceName, version, endpoint string, insecure bool) (func(context.Context) error, error) {
+	opts := []otlptracegrpc.Option{
 		otlptracegrpc.WithEndpoint(endpoint),
-		otlptracegrpc.WithInsecure(),
-	)
+	}
+	if insecure {
+		opts = append(opts, otlptracegrpc.WithInsecure())
+	}
+	exporter, err := otlptracegrpc.New(ctx, opts...)
 	if err != nil {
 		return nil, err
 	}

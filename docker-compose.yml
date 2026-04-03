@@ -30,6 +30,8 @@ services:
       METRICS_PORT: "9090"
       LOG_LEVEL: "info"
       OTLP_ENDPOINT: "jaeger:4317"
+      OTLP_INSECURE: "true"
+      MIGRATIONS_DIR: "/app/migrations"
     ports:
       - "50051:50051"
       - "9090:9090"

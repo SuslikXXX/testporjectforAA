@@ -69,6 +69,9 @@ func NewCalculator(method string, n, m uint32) (domain.PriceCalculator, error) {
 	case "topN":
 		return TopN{N: n}, nil
 	case "avgNM":
+		if n > m {
+			return nil, fmt.Errorf("%w: N=%d, M=%d", domain.ErrInvalidRange, n, m)
+		}
 		return AvgNM{N: n, M: m}, nil
 	default:
 		return nil, fmt.Errorf("unknown price method: %s", method)

@@ -25,7 +25,10 @@ type Config struct {
 	DefaultM      uint32
 
 	OTLPEndpoint string
+	OTLPInsecure bool
 	LogLevel     string
+
+	MigrationsDir string
 
 	Version string
 }
@@ -57,7 +60,9 @@ func parse(version string, args []string) (*Config, error) {
 	fs.UintVar(&defaultM, "default-m", 0, "Default M parameter for avgNM calculation")
 
 	fs.StringVar(&cfg.OTLPEndpoint, "otlp-endpoint", "localhost:4317", "OpenTelemetry OTLP gRPC endpoint")
+	fs.BoolVar(&cfg.OTLPInsecure, "otlp-insecure", true, "Use insecure connection for OTLP exporter")
 	fs.StringVar(&cfg.LogLevel, "log-level", "info", "Log level (debug, info, warn, error)")
+	fs.StringVar(&cfg.MigrationsDir, "migrations-dir", "migrations", "Path to SQL migration files")
 
 	if err := fs.Parse(args); err != nil {
 		return nil, fmt.Errorf("parse flags: %w", err)
@@ -68,15 +73,20 @@ func parse(version string, args []string) (*Config, error) {
 	cfg.DefaultM = uint32(defaultM)
 
 	// Environment variables override flags.
+	// Parse errors are returned, not silently ignored.
 	if v := os.Getenv("GRPC_PORT"); v != "" {
-		if p, err := strconv.Atoi(v); err == nil {
-			cfg.GRPCPort = p
+		p, err := strconv.Atoi(v)
+		if err != nil {
+			return nil, fmt.Errorf("invalid GRPC_PORT %q: %w", v, err)
 		}
+		cfg.GRPCPort = p
 	}
 	if v := os.Getenv("METRICS_PORT"); v != "" {
-		if p, err := strconv.Atoi(v); err == nil {
-			cfg.MetricsPort = p
+		p, err := strconv.Atoi(v)
+		if err != nil {
+			return nil, fmt.Errorf("invalid METRICS_PORT %q: %w", v, err)
 		}
+		cfg.MetricsPort = p
 	}
 	if v := os.Getenv("DATABASE_DSN"); v != "" {
 		cfg.DatabaseDSN = v
@@ -85,28 +95,40 @@ func parse(version string, args []string) (*Config, error) {
 		cfg.GrinexBaseURL = v
 	}
 	if v := os.Getenv("GRINEX_TIMEOUT"); v != "" {
-		if d, err := time.ParseDuration(v); err == nil {
-			cfg.GrinexTimeout = d
+		d, err := time.ParseDuration(v)
+		if err != nil {
+			return nil, fmt.Errorf("invalid GRINEX_TIMEOUT %q: %w", v, err)
 		}
+		cfg.GrinexTimeout = d
 	}
 	if v := os.Getenv("DEFAULT_METHOD"); v != "" {
 		cfg.DefaultMethod = v
 	}
 	if v := os.Getenv("DEFAULT_N"); v != "" {
-		if n, err := strconv.ParseUint(v, 10, 32); err == nil {
-			cfg.DefaultN = uint32(n)
+		n, err := strconv.ParseUint(v, 10, 32)
+		if err != nil {
+			return nil, fmt.Errorf("invalid DEFAULT_N %q: %w", v, err)
 		}
+		cfg.DefaultN = uint32(n)
 	}
 	if v := os.Getenv("DEFAULT_M"); v != "" {
-		if m, err := strconv.ParseUint(v, 10, 32); err == nil {
-			cfg.DefaultM = uint32(m)
+		m, err := strconv.ParseUint(v, 10, 32)
+		if err != nil {
+			return nil, fmt.Errorf("invalid DEFAULT_M %q: %w", v, err)
 		}
+		cfg.DefaultM = uint32(m)
 	}
 	if v := os.Getenv("OTLP_ENDPOINT"); v != "" {
 		cfg.OTLPEndpoint = v
 	}
+	if v := os.Getenv("OTLP_INSECURE"); v != "" {
+		cfg.OTLPInsecure = v == "true" || v == "1"
+	}
 	if v := os.Getenv("LOG_LEVEL"); v != "" {
 		cfg.LogLevel = v
+	}
+	if v := os.Getenv("MIGRATIONS_DIR"); v != "" {
+		cfg.MigrationsDir = v
 	}
 
 	if err := cfg.validate(); err != nil {

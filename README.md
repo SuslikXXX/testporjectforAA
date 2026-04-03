@@ -51,7 +51,9 @@ All parameters can be set via CLI flags or environment variables. **Environment 
 | Default N | `--default-n` | `DEFAULT_N` | `0` |
 | Default M | `--default-m` | `DEFAULT_M` | `0` |
 | OTLP endpoint | `--otlp-endpoint` | `OTLP_ENDPOINT` | `localhost:4317` |
+| OTLP insecure | `--otlp-insecure` | `OTLP_INSECURE` | `true` |
 | Log level | `--log-level` | `LOG_LEVEL` | `info` |
+| Migrations dir | `--migrations-dir` | `MIGRATIONS_DIR` | `migrations` |
 
 ### Example
 

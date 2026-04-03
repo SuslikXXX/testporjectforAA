@@ -162,6 +162,7 @@ func TestNewCalculator(t *testing.T) {
 	}{
 		{name: "topN", method: "topN", n: 0, wantErr: false},
 		{name: "avgNM", method: "avgNM", n: 0, m: 5, wantErr: false},
+		{name: "avgNM_invalid_range", method: "avgNM", n: 5, m: 2, wantErr: true},
 		{name: "unknown", method: "median", n: 0, wantErr: true},
 	}
 

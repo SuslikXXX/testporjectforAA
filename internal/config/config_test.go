@@ -87,3 +87,21 @@ func TestParse_InvalidFlag(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "parse flags")
 }
+
+func TestParse_InvalidEnvValue(t *testing.T) {
+	t.Setenv("GRPC_PORT", "not_a_number")
+
+	_, err := parse("v1", nil)
+
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "invalid GRPC_PORT")
+}
+
+func TestParse_InvalidEnvTimeout(t *testing.T) {
+	t.Setenv("GRINEX_TIMEOUT", "abc")
+
+	_, err := parse("v1", nil)
+
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "invalid GRINEX_TIMEOUT")
+}
