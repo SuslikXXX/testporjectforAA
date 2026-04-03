@@ -1,10 +1,9 @@
 .PHONY: build test lint run docker-build docker-up docker-down proto
 
-BIN := ratesd
 VERSION := $(shell git describe --tags --always 2>/dev/null || echo "dev")
 
 build:
-	go build -ldflags="-X main.version=$(VERSION)" -o bin/$(BIN) ./cmd/ratesd
+	go build -ldflags="-X main.version=$(VERSION)" -o app ./cmd/ratesd
 
 test:
 	go test -race -count=1 ./...
@@ -16,10 +15,10 @@ proto:
 	buf generate
 
 run: build
-	./bin/$(BIN)
+	./app
 
 docker-build:
-	docker build -t $(BIN):$(VERSION) .
+	docker build -t ratesd:$(VERSION) .
 
 docker-up:
 	docker compose up --build -d

@@ -19,11 +19,15 @@ gRPC service that fetches USDT exchange rates from the [Grinex](https://grinex.i
 ```bash
 git clone <repository-url>
 cd ratesd
+make build
+docker-compose up -d
+docker-compose run --rm --service-ports app ./app
+```
 
-# Start PostgreSQL, Jaeger, and the application
-docker-compose up --build -d
+After the service starts, you can interact with it using grpcurl:
 
-# Verify the service is running
+```bash
+# Health check
 grpcurl -plaintext localhost:50051 rates.v1.RatesService/Health
 
 # Fetch rates (uses server default method)
@@ -34,6 +38,12 @@ grpcurl -plaintext -d '{"method": 1, "n": 0}' localhost:50051 rates.v1.RatesServ
 
 # Fetch rates with avgNM method (average of positions 0-4)
 grpcurl -plaintext -d '{"method": 2, "n": 0, "m": 4}' localhost:50051 rates.v1.RatesService/GetRates
+```
+
+To run unit tests:
+
+```bash
+make test
 ```
 
 ## Configuration
@@ -59,17 +69,17 @@ All parameters can be set via CLI flags or environment variables. **Environment 
 
 ```bash
 # Using flags
-./bin/ratesd --grpc-port=50051 --database-dsn="postgres://user:pass@host:5432/db?sslmode=disable"
+./app --grpc-port=50051 --database-dsn="postgres://user:pass@host:5432/db?sslmode=disable"
 
 # Using environment variables
-DATABASE_DSN="postgres://user:pass@host:5432/db?sslmode=disable" GRPC_PORT=50051 ./bin/ratesd
+DATABASE_DSN="postgres://user:pass@host:5432/db?sslmode=disable" GRPC_PORT=50051 ./app
 ```
 
 ## Makefile Commands
 
 | Command | Description |
 |---|---|
-| `make build` | Build the application binary to `bin/ratesd` |
+| `make build` | Build the application binary `./app` |
 | `make test` | Run unit tests with race detector |
 | `make lint` | Run golangci-lint |
 | `make run` | Build and run the application |

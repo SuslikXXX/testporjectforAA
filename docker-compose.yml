@@ -15,12 +15,11 @@ services:
       timeout: 3s
       retries: 5
 
-  ratesd:
+  app:
     build:
       context: .
       args:
         VERSION: ${VERSION:-dev}
-    restart: unless-stopped
     depends_on:
       postgres:
         condition: service_healthy
@@ -35,6 +34,8 @@ services:
     ports:
       - "50051:50051"
       - "9090:9090"
+    profiles:
+      - run
 
   jaeger:
     image: jaegertracing/all-in-one:latest
