@@ -1,0 +1,31 @@
+linters:
+  enable:
+    - errcheck
+    - govet
+    - staticcheck
+    - unused
+    - gosimple
+    - ineffassign
+    - typecheck
+    - gofmt
+    - goimports
+    - misspell
+    - revive
+    - gocritic
+    - nolintlint
+    - exhaustive
+
+linters-settings:
+  revive:
+    rules:
+      - name: exported
+      - name: unexported-return
+  exhaustive:
+    default-signifies-exhaustive: true
+
+run:
+  timeout: 5m
+
+issues:
+  exclude-dirs:
+    - pkg/gen
