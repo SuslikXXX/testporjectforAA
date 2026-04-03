@@ -59,7 +59,7 @@ func run() error {
 	if err != nil {
 		logger.Warn("failed to init tracer, continuing without tracing", zap.Error(err))
 	} else {
-		defer func() { _ = shutdownTracer(ctx) }()
+		defer func() { _ = shutdownTracer(context.Background()) }()
 	}
 
 	// Connect to PostgreSQL.

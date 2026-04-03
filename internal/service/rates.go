@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/codes"
 	"go.uber.org/zap"
 
 	"github.com/vladislaveiknt/ratesd/internal/domain"
@@ -54,17 +55,23 @@ func (s *RatesService) GetRates(ctx context.Context, calc domain.PriceCalculator
 
 	ob, err := s.fetcher.FetchOrderBook(ctx)
 	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, "fetch order book failed")
 		s.metrics.GrinexRequestErrors.Inc()
 		return nil, fmt.Errorf("fetch order book: %w", err)
 	}
 
 	askPrice, err := calc.Calculate(ob.Asks)
 	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, "calculate ask price failed")
 		return nil, fmt.Errorf("calculate ask price: %w", err)
 	}
 
 	bidPrice, err := calc.Calculate(ob.Bids)
 	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, "calculate bid price failed")
 		return nil, fmt.Errorf("calculate bid price: %w", err)
 	}
 
@@ -76,6 +83,8 @@ func (s *RatesService) GetRates(ctx context.Context, calc domain.PriceCalculator
 	}
 
 	if err := s.repo.SaveRate(ctx, rate); err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, "save rate failed")
 		return nil, fmt.Errorf("save rate: %w", err)
 	}
 

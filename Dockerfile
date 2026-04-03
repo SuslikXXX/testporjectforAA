@@ -17,7 +17,7 @@ FROM alpine:3.21
 RUN apk add --no-cache ca-certificates tzdata
 
 COPY --from=builder /ratesd /usr/local/bin/ratesd
-COPY migrations/ /app/migrations/
+COPY --from=builder /app/migrations/ /app/migrations/
 
 WORKDIR /app
 

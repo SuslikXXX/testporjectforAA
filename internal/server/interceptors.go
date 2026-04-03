@@ -40,9 +40,9 @@ func loggingInterceptor(logger *zap.Logger) grpc.UnaryServerInterceptor {
 		case code == codes.OK:
 			logger.Info("grpc request", fields...)
 		case code == codes.Internal || code == codes.Unavailable:
-			logger.Error("grpc request", fields...)
+			logger.Error("grpc request", append(fields, zap.Error(err))...)
 		default:
-			logger.Warn("grpc request", fields...)
+			logger.Warn("grpc request", append(fields, zap.Error(err))...)
 		}
 
 		return resp, err

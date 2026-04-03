@@ -7,6 +7,7 @@ import (
 
 	"github.com/jmoiron/sqlx"
 	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/codes"
 
 	"github.com/vladislaveiknt/ratesd/internal/domain"
 )
@@ -41,6 +42,8 @@ func (r *RateRepo) SaveRate(ctx context.Context, rate *domain.Rate) error {
 	).Scan(&rate.ID, &rate.CreatedAt)
 
 	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, "insert rate failed")
 		return fmt.Errorf("insert rate: %w", err)
 	}
 

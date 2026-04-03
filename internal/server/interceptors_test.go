@@ -48,8 +48,9 @@ func TestLoggingInterceptor_Error(t *testing.T) {
 
 	require.Error(t, err)
 	require.Equal(t, 1, logs.Len())
-	// Internal errors should be logged at Error level
+	// Internal errors should be logged at Error level with the error itself
 	assert.Equal(t, zap.ErrorLevel, logs.All()[0].Level)
+	assert.Contains(t, logs.All()[0].ContextMap()["error"], "boom")
 }
 
 func TestRecoveryInterceptor_NoPanic(t *testing.T) {
